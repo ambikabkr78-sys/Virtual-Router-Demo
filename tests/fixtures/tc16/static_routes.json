@@ -1,0 +1,1 @@
+[ { "prefix": "0.0.0.0/0", "next_hop_ip": "10.0.0.254", "preference": 100 } ]

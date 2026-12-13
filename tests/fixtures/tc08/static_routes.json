@@ -1,0 +1,1 @@
+[ { "prefix": "192.168.20.0/24", "egress_interface": "eth1", "preference": 10 } ]

@@ -1,0 +1,11 @@
+[
+  { "prefix": "172.16.0.0/16",     "next_hop_ip": "192.168.1.254", "preference": 10 },
+  { "prefix": "172.16.10.0/24",    "egress_interface": "eth0",    "preference": 20 },
+  { "prefix": "172.16.10.128/25",  "next_hop_ip": "10.0.0.254",   "preference": 5 },
+  { "prefix": "198.51.100.0/24",   "next_hop_ip": "10.0.0.254",   "preference": 30 },
+  { "prefix": "198.51.100.0/24",   "egress_interface": "eth1",    "preference": 10 },
+  { "prefix": "10.50.0.0/16",      "next_hop_ip": "172.20.0.254", "preference": 10 },
+  { "prefix": "10.60.0.0/16",      "egress_interface": "eth2",    "preference": 10 },
+  { "prefix": "203.0.113.0/24",    "egress_interface": "eth9",    "preference": 10 },
+  { "prefix": "100.64.0.0/10",     "next_hop_ip": "8.8.8.8",      "preference": 10 }
+]

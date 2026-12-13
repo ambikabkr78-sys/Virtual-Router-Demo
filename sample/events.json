@@ -1,0 +1,16 @@
+[
+  {
+    "timestamp": "2026-01-01T10:00:00Z",
+    "type": "interface_state",
+    "target": "eth1",
+    "old_state": "up",
+    "new_state": "down"
+  },
+  {
+    "timestamp": "2026-01-01T10:00:10Z",
+    "type": "route_remove",
+    "target": "172.16.10.0/24",
+    "old_state": "present",
+    "new_state": "absent"
+  }
+]

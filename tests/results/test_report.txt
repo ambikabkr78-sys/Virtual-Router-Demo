@@ -1,0 +1,1103 @@
+Virtual Network Router - test execution log
+Timestamp : 2026-12-12 11:33:44Z
+Binary    : /home/ambik/router/router_demo
+Compiler  : cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+
+=== TC01 | Valid interface JSON loading
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+INTERFACE    ADMIN  OPER   STATE    RX_PACKETS   TX_PACKETS       RX_BYTES       TX_BYTES
+----------------------------------------------------------------------------------------
+eth0         UP     UP     UP             1200          980         240000         180500
+eth1         UP     UP     UP              800          650         125000         110200
+--- stderr
+
+--- exit code: 0
+RESULT TC01: PASS
+
+=== TC02 | Malformed or invalid interface JSON (syntax / missing field / bad state)
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_syntax
+--- stdout
+
+--- stderr
+error: malformed JSON in '/home/ambik/router/tests/fixtures/tc02_syntax/interfaces.json' near byte offset 69
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_missing_field
+--- stdout
+
+--- stderr
+error: interfaces.json entry #0 ('eth0'): missing or invalid string field 'ip_prefix'
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_bad_state
+--- stdout
+
+--- stderr
+error: interface 'eth0': admin_state must be 'up' or 'down'
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_syntax
+--- stdout
+
+--- stderr
+error: malformed JSON in '/home/ambik/router/tests/fixtures/tc02_syntax/interfaces.json' near byte offset 69
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_missing_field
+--- stdout
+
+--- stderr
+error: interfaces.json entry #0 ('eth0'): missing or invalid string field 'ip_prefix'
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc02_bad_state
+--- stdout
+
+--- stderr
+error: interface 'eth0': admin_state must be 'up' or 'down'
+--- exit code: 1
+RESULT TC02: PASS
+
+=== TC03 | Interface state and RX/TX statistics display
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc03
+--- stdout
+INTERFACE    ADMIN  OPER   STATE    RX_PACKETS   TX_PACKETS       RX_BYTES       TX_BYTES
+----------------------------------------------------------------------------------------
+eth0         UP     UP     UP             1200          950        1536000         840000
+eth1         UP     DOWN   DOWN     5000000000   4000000000 9007199254740000   123456789012
+eth2         DOWN   DOWN   DOWN              0            0              0              0
+--- stderr
+
+--- exit code: 0
+$ router_demo show-interface-stats --input-dir /home/ambik/router/tests/fixtures/tc03
+--- stdout
+INTERFACE    ADMIN  OPER   STATE    RX_PACKETS   TX_PACKETS       RX_BYTES       TX_BYTES
+----------------------------------------------------------------------------------------
+eth0         UP     UP     UP             1200          950        1536000         840000
+eth1         UP     DOWN   DOWN     5000000000   4000000000 9007199254740000   123456789012
+eth2         DOWN   DOWN   DOWN              0            0              0              0
+--- stderr
+
+--- exit code: 0
+RESULT TC03: PASS
+
+=== TC04 | Connected route derivation from UP interfaces
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc04
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+192.168.1.0/24       CONNECTED  Direct           eth1       0
+--- stderr
+
+--- exit code: 0
+RESULT TC04: PASS
+
+=== TC05 | Static route with reachable next-hop IP
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc05
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+192.168.1.0/24       CONNECTED  Direct           eth0       0
+172.16.0.0/16        STATIC     192.168.1.254    eth0       10
+--- stderr
+
+--- exit code: 0
+RESULT TC05: PASS
+
+=== TC06 | Static route with UP egress interface
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc06
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+172.16.10.0/24       STATIC     Direct           eth0       20
+--- stderr
+
+--- exit code: 0
+RESULT TC06: PASS
+
+=== TC07 | Static route with unreachable next-hop IP
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc07
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+
+Inactive configured static routes (excluded from lookups):
+  172.16.50.0/24       next hop 198.51.100.1 is not reachable via any active connected route
+--- stderr
+
+--- exit code: 0
+RESULT TC07: PASS
+
+=== TC08 | Static route with DOWN egress interface
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc08
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+
+Inactive configured static routes (excluded from lookups):
+  192.168.20.0/24      egress interface eth1 is DOWN
+--- stderr
+
+--- exit code: 0
+RESULT TC08: PASS
+
+=== TC09 | Destination lookup matching connected route
+$ router_demo lookup 10.1.0.42 --input-dir /home/ambik/router/tests/fixtures/tc09
+--- stdout
+Destination IP   : 10.1.0.42
+Matched Route    : 10.1.0.0/24
+Route Type       : CONNECTED
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC09: PASS
+
+=== TC10 | Destination lookup matching static route
+$ router_demo lookup 172.16.10.5 --input-dir /home/ambik/router/tests/fixtures/tc10
+--- stdout
+Destination IP   : 172.16.10.5
+Matched Route    : 172.16.10.0/24
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC10: PASS
+
+=== TC11 | Multiple matching prefixes - Longest Prefix Match
+$ router_demo lookup 172.16.10.5 --input-dir /home/ambik/router/tests/fixtures/tc11
+--- stdout
+Destination IP   : 172.16.10.5
+Matched Route    : 172.16.10.0/24
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 172.16.99.5 --input-dir /home/ambik/router/tests/fixtures/tc11
+--- stdout
+Destination IP   : 172.16.99.5
+Matched Route    : 172.16.0.0/16
+Route Type       : STATIC
+Egress Interface : eth1
+Next Hop         : 192.168.1.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC11: PASS
+
+=== TC12 | No matching route - NO ROUTE FOUND handling
+$ router_demo lookup 203.0.113.99 --input-dir /home/ambik/router/tests/fixtures/tc12
+--- stdout
+Destination IP   : 203.0.113.99
+Lookup Result    : NO ROUTE FOUND
+--- stderr
+
+--- exit code: 0
+RESULT TC12: PASS
+
+=== TC13 | Equal-prefix length tie-breaking by preference
+$ router_demo lookup 192.168.50.25 --input-dir /home/ambik/router/tests/fixtures/tc13
+--- stdout
+Destination IP   : 192.168.50.25
+Matched Route    : 192.168.50.0/24
+Route Type       : STATIC
+Egress Interface : eth1
+Next Hop         : 192.168.2.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo explain-lookup 192.168.50.25 --input-dir /home/ambik/router/tests/fixtures/tc13
+--- stdout
+Destination IP: 192.168.50.25
+
+Matching routes (2):
+  192.168.50.0/24      STATIC     via 192.168.1.254  dev eth0     pref 50
+  192.168.50.0/24      STATIC     via 192.168.2.254  dev eth1     pref 10
+
+Selected route:
+  Prefix:     192.168.50.0/24
+  Type:       STATIC
+  Interface:  eth1
+  Next hop:   192.168.2.254
+  Preference: 10
+
+Reason:
+  2 active routes matched the destination.
+  2 routes share the longest prefix length /24.
+  Tie broken by preference: lowest value (10) wins.
+
+Lookup Result: SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC13: PASS
+
+=== TC14 | Invalid destination IPv4 address in lookup
+$ router_demo lookup 999.999.999.999 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '999.999.999.999'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup 999.999.999.999 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '999.999.999.999'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup 172.16.10 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '172.16.10'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup 172.16.10 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '172.16.10'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup not_an_ip --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address 'not_an_ip'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup not_an_ip --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address 'not_an_ip'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup 1.2.3.4.5 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '1.2.3.4.5'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup 1.2.3.4.5 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '1.2.3.4.5'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup  --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address ''
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup  --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address ''
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup 10.0.0.1/24 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '10.0.0.1/24'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup 10.0.0.1/24 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '10.0.0.1/24'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup -1.0.0.1 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '-1.0.0.1'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo explain-lookup -1.0.0.1 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '-1.0.0.1'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup 999.999.999.999 --input-dir /home/ambik/router/tests/fixtures/tc14
+--- stdout
+
+--- stderr
+error: invalid destination IPv4 address '999.999.999.999'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+RESULT TC14: PASS
+
+=== TC15 | Invalid CIDR prefix length (<0, >32, non-numeric, missing)
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc15_static_10_0_0_0_33
+--- stdout
+
+--- stderr
+error: static_routes.json entry #0: invalid prefix '10.0.0.0/33' (expected a.b.c.d/0-32)
+--- exit code: 1
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc15_static_10_0_0_0__1
+--- stdout
+
+--- stderr
+error: static_routes.json entry #0: invalid prefix '10.0.0.0/-1' (expected a.b.c.d/0-32)
+--- exit code: 1
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc15_static_10_0_0_0_abc
+--- stdout
+
+--- stderr
+error: static_routes.json entry #0: invalid prefix '10.0.0.0/abc' (expected a.b.c.d/0-32)
+--- exit code: 1
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc15_static_10_0_0_0
+--- stdout
+
+--- stderr
+error: static_routes.json entry #0: invalid prefix '10.0.0.0' (expected a.b.c.d/0-32)
+--- exit code: 1
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc15_iface
+--- stdout
+
+--- stderr
+error: interface 'eth0': invalid ip_prefix '10.0.0.1/33' (expected a.b.c.d/0-32)
+--- exit code: 1
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc15_iface
+--- stdout
+
+--- stderr
+error: interface 'eth0': invalid ip_prefix '10.0.0.1/33' (expected a.b.c.d/0-32)
+--- exit code: 1
+RESULT TC15: PASS
+
+=== TC16 | Default route (/0) subnet mask and lookup
+$ router_demo lookup 8.8.8.8 --input-dir /home/ambik/router/tests/fixtures/tc16
+--- stdout
+Destination IP   : 8.8.8.8
+Matched Route    : 0.0.0.0/0
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : 10.0.0.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 10.0.0.5 --input-dir /home/ambik/router/tests/fixtures/tc16
+--- stdout
+Destination IP   : 10.0.0.5
+Matched Route    : 10.0.0.0/24
+Route Type       : CONNECTED
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 0.0.0.0 --input-dir /home/ambik/router/tests/fixtures/tc16
+--- stdout
+Destination IP   : 0.0.0.0
+Matched Route    : 0.0.0.0/0
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : 10.0.0.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 255.255.255.255 --input-dir /home/ambik/router/tests/fixtures/tc16
+--- stdout
+Destination IP   : 255.255.255.255
+Matched Route    : 0.0.0.0/0
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : 10.0.0.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC16: PASS
+
+=== TC17 | Host route (/32) exact match and lookup
+$ router_demo lookup 192.168.100.50 --input-dir /home/ambik/router/tests/fixtures/tc17
+--- stdout
+Destination IP   : 192.168.100.50
+Matched Route    : 192.168.100.50/32
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : 192.168.100.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 192.168.100.51 --input-dir /home/ambik/router/tests/fixtures/tc17
+--- stdout
+Destination IP   : 192.168.100.51
+Matched Route    : 192.168.100.0/24
+Route Type       : CONNECTED
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 192.168.100.49 --input-dir /home/ambik/router/tests/fixtures/tc17
+--- stdout
+Destination IP   : 192.168.100.49
+Matched Route    : 192.168.100.0/24
+Route Type       : CONNECTED
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC17: PASS
+
+=== TC18 | Explain-lookup detailed candidate & win explanation
+$ router_demo explain-lookup 172.16.10.5 --input-dir /home/ambik/router/tests/fixtures/tc18
+--- stdout
+Destination IP: 172.16.10.5
+
+Matching routes (2):
+  172.16.0.0/16        STATIC     via 192.168.1.254  dev eth1     pref 10
+  172.16.10.0/24       STATIC     via Direct         dev eth0     pref 20
+
+Selected route:
+  Prefix:     172.16.10.0/24
+  Type:       STATIC
+  Interface:  eth0
+  Next hop:   Direct
+  Preference: 20
+
+Reason:
+  2 active routes matched the destination.
+  The /24 route has the longest prefix, so it wins (longest prefix match).
+
+Lookup Result: SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 172.16.10.5 --input-dir /home/ambik/router/tests/fixtures/tc18
+--- stdout
+Destination IP   : 172.16.10.5
+Matched Route    : 172.16.10.0/24
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+RESULT TC18: PASS
+
+=== TC19 | Explain-lookup failure & inactive route diagnostics
+$ router_demo explain-lookup 198.51.100.20 --input-dir /home/ambik/router/tests/fixtures/tc19
+--- stdout
+Destination IP: 198.51.100.20
+
+Result: NO ROUTE FOUND
+
+Reason:
+  No active connected or static route matches the destination IP.
+
+Configured static routes that cover this destination but are INACTIVE:
+  198.51.100.0/24      next hop 203.0.113.1 is not reachable via any active connected route
+--- stderr
+
+--- exit code: 0
+$ router_demo explain-lookup 8.8.8.8 --input-dir /home/ambik/router/tests/fixtures/tc19
+--- stdout
+Destination IP: 8.8.8.8
+
+Result: NO ROUTE FOUND
+
+Reason:
+  No active connected or static route matches the destination IP.
+--- stderr
+
+--- exit code: 0
+RESULT TC19: PASS
+
+=== TC20 | Disconnected / DOWN interface route exclusion
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc20
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 10.2.0.5 --input-dir /home/ambik/router/tests/fixtures/tc20
+--- stdout
+Destination IP   : 10.2.0.5
+Lookup Result    : NO ROUTE FOUND
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 10.3.0.5 --input-dir /home/ambik/router/tests/fixtures/tc20
+--- stdout
+Destination IP   : 10.3.0.5
+Lookup Result    : NO ROUTE FOUND
+--- stderr
+
+--- exit code: 0
+RESULT TC20: PASS
+
+=== TC21 | show-interfaces isolation from static_routes.json
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc21_missing
+--- stdout
+INTERFACE    ADMIN  OPER   STATE    RX_PACKETS   TX_PACKETS       RX_BYTES       TX_BYTES
+----------------------------------------------------------------------------------------
+eth0         UP     UP     UP             1200          980         240000         180500
+eth1         UP     UP     UP              800          650         125000         110200
+--- stderr
+
+--- exit code: 0
+$ router_demo show-interfaces --input-dir /home/ambik/router/tests/fixtures/tc21_broken
+--- stdout
+INTERFACE    ADMIN  OPER   STATE    RX_PACKETS   TX_PACKETS       RX_BYTES       TX_BYTES
+----------------------------------------------------------------------------------------
+eth0         UP     UP     UP             1200          980         240000         180500
+eth1         UP     UP     UP              800          650         125000         110200
+--- stderr
+
+--- exit code: 0
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc21_missing
+--- stdout
+
+--- stderr
+error: cannot open '/home/ambik/router/tests/fixtures/tc21_missing/static_routes.json' (file missing or unreadable)
+--- exit code: 1
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc21_broken
+--- stdout
+
+--- stderr
+error: malformed JSON in '/home/ambik/router/tests/fixtures/tc21_broken/static_routes.json' near byte offset 15
+--- exit code: 1
+RESULT TC21: PASS
+
+=== TC22 | Invalid CLI command, missing flags, bad input dir
+$ router_demo bogus --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+
+--- stderr
+error: unknown command 'bogus'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo 
+--- stdout
+
+--- stderr
+error: no command given
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes --input-dir
+--- stdout
+
+--- stderr
+error: option --input-dir requires a directory argument
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes --input-dir /no/such/dir
+--- stdout
+
+--- stderr
+error: input directory '/no/such/dir' does not exist or is not a directory
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc01/interfaces.json
+--- stdout
+
+--- stderr
+error: input directory '/home/ambik/router/tests/fixtures/tc01/interfaces.json' does not exist or is not a directory
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes --bogus-flag --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+
+--- stderr
+error: unknown option '--bogus-flag'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo lookup --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+
+--- stderr
+error: command 'lookup' requires a destination IPv4 address
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes extra --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+
+--- stderr
+error: unexpected extra argument 'extra'
+
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- exit code: 2
+$ router_demo show-routes --input-dir /home/ambik/router/tests/fixtures/tc01
+--- stdout
+Active routing table:
+DESTINATION          TYPE       NEXT HOP         INTERFACE  PREF
+----------------------------------------------------------------------
+10.0.0.0/24          CONNECTED  Direct           eth0       0
+192.168.1.0/24       CONNECTED  Direct           eth1       0
+--- stderr
+
+--- exit code: 0
+$ router_demo --help
+--- stdout
+Usage: /home/ambik/router/router_demo <command> [arguments] [--input-dir <dir>]
+
+Commands:
+  show-interfaces            Show interface states and RX/TX counters
+                             (alias: show-interface-stats)
+  show-routes                Show the active routing table
+  lookup <dest-ip>           Longest-prefix-match lookup (concise result)
+  explain-lookup <dest-ip>   Lookup with candidates and reasoning
+  replay-events              Bonus: not implemented in this baseline
+  help                       Show this message
+
+Options:
+  --input-dir <dir>          Directory with interfaces.json and static_routes.json
+                             (default: ./sample)
+
+Exit codes: 0 ok, 1 config/runtime error, 2 usage error, 3 not implemented
+--- stderr
+
+--- exit code: 0
+RESULT TC22: PASS
+
+=== TC23 | Stateless independent process & config reload
+$ router_demo lookup 172.16.10.5 --input-dir /tmp/tmp.c6YGFrpViq
+--- stdout
+Destination IP   : 172.16.10.5
+Matched Route    : 172.16.10.0/24
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : Direct
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 172.16.10.5 --input-dir /tmp/tmp.c6YGFrpViq
+--- stdout
+Destination IP   : 172.16.10.5
+Matched Route    : 172.16.0.0/16
+Route Type       : STATIC
+Egress Interface : eth0
+Next Hop         : 10.0.0.254
+Lookup Result    : SUCCESS
+--- stderr
+
+--- exit code: 0
+$ router_demo lookup 172.16.10.5 --input-dir /tmp/tmp.c6YGFrpViq
+--- stdout
+Destination IP   : 172.16.10.5
+Lookup Result    : NO ROUTE FOUND
+--- stderr
+
+--- exit code: 0
+RESULT TC23: PASS
+
+=== TC24 | Bonus: Dynamic event replay (replay-events)
+$ router_demo replay-events --input-dir /home/ambik/router/tests/fixtures/tc24
+--- stdout
+
+--- stderr
+replay-events is a bonus feature and is not implemented in this baseline.
+--- exit code: 3
+RESULT TC24: N/A (bonus feature deferred; command reports 'not implemented' with exit code 3)
+
+Summary: 23 passed, 0 failed, 1 N/A (total 24)

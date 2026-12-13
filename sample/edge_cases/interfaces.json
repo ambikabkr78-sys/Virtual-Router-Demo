@@ -1,0 +1,4 @@
+[
+  { "name": "eth0", "ip_prefix": "10.0.0.1/24",  "admin_state": "up", "oper_state": "up", "rx_packets": 1, "tx_packets": 2, "rx_bytes": 3, "tx_bytes": 4 },
+  { "name": "lo1",  "ip_prefix": "1.1.1.1/32",   "admin_state": "up", "oper_state": "up" }
+]
